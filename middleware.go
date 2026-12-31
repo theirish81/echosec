@@ -3,6 +3,7 @@ package echosec
 import (
 	"context"
 	"errors"
+
 	"github.com/expr-lang/expr"
 	"github.com/expr-lang/expr/vm"
 	"github.com/getkin/kin-openapi/openapi3filter"
@@ -19,6 +20,11 @@ func WithOpenApiConfig(cfg OApiConfig) echo.MiddlewareFunc {
 	evaluator := newEvaluator(cfg.vars)
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
+			for _, s := range cfg.skippers {
+				if s.MatchString(c.Request().URL.Path) {
+					return next(c)
+				}
+			}
 			route, pathParams, err := cfg.router.FindRoute(c.Request())
 			if err != nil {
 				return err

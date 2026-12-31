@@ -5,10 +5,12 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"io"
+	"regexp"
+
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/routers"
 	"github.com/getkin/kin-openapi/routers/gorillamux"
-	"io"
 )
 
 // OApiConfig is configuration for EchoSec
@@ -20,12 +22,17 @@ type OApiConfig struct {
 	validators               map[string]OApiValidationFunc
 	openApiValidationEnabled bool
 	vars                     []string
+	skippers                 []*regexp.Regexp
 }
 
 // NewOApiConfig is a constructor for an EchoSec config.
 // openapiB64 can be an OpenAPI definition, either plain text of compressed
-func NewOApiConfig(openapi []byte, validators map[string]OApiValidationFunc, oapiValidationEnabled bool) (OApiConfig, error) {
+func NewOApiConfig(openapi []byte, validators map[string]OApiValidationFunc, oapiValidationEnabled bool, skippers ...*regexp.Regexp) (OApiConfig, error) {
 	cfg := OApiConfig{validators: validators, openApiValidationEnabled: oapiValidationEnabled}
+	if skippers == nil {
+		skippers = make([]*regexp.Regexp, 0)
+	}
+	cfg.skippers = skippers
 	loader := openapi3.Loader{Context: context.Background()}
 	oApiBytes := make([]byte, 0)
 
