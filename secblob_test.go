@@ -4,6 +4,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/stretchr/testify/assert"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 )
 
@@ -52,4 +53,21 @@ func TestSecBlob(t *testing.T) {
 		"a": 27,
 		"b": "foobar",
 	}))
+}
+
+func TestSecBlobPayloadTypes(t *testing.T) {
+	for name, dto := range map[string]any{
+		"string": `{"a":"foobar","b":1}`,
+		"bytes":  []byte(`{"a":"foobar","b":1}`),
+		"map":    map[string]any{"a": "foobar", "b": 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			ctx := echo.New().NewContext(httptest.NewRequest(http.MethodPost, "/", nil), rec)
+			assert.NoError(t, SecBlob(ctx, http.StatusCreated, dto))
+			assert.Equal(t, http.StatusCreated, rec.Code)
+			assert.JSONEq(t, `{"a":"foobar","b":1}`, rec.Body.String())
+			assert.Equal(t, contentTypeJsonValue, rec.Header().Get(contentTypeHeaderName))
+		})
+	}
 }
